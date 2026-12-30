@@ -26,23 +26,33 @@ A minimalist photo journal app where you capture one moment each week. No likes,
 
 ## Development
 
-```bash
-# Install dependencies
-npm install
+Use Node 22. A fresh checkout needs no database or credentials.
 
-# Run dev server
+```sh
+npm ci
+npx playwright install chromium webkit
+npm run doctor
 npm run dev
-
-# Build for production
-npm run build
 ```
+
+For sample data run `npm run dev:demo` and **open the printed profile URL**. The browser creates the sandbox database on that origin. You can also use `npm run dev:normal`, `dev:monday`, `dev:year-end` or `dev:week53` to start at a fixed time. Set `NEXT_PUBLIC_DEV_NOW` to an ISO timestamp with a timezone for a custom start.
+
+In the sandbox, visit `/u/alice?fixture=normal`. Replace `normal` with `empty`, `full`, `history`, `social`, `legacy` or `broken` to replace the sample library. `npm run dev:reset` prints the empty fixture link when starting a new sandbox server. A running server can use the link directly. These controls never reset the normal library.
+
+| Command | Use |
+| --- | --- |
+| `npm run check:fast` | Check types, lint changed source and run related tests. Falls back to full checks for broader changes. |
+| `npm run check` | Run TypeScript, cached ESLint and the full unit suite concurrently |
+| `npm run test:watch` | Rerun unit tests during edits |
+| `npm run test:e2e` | Run Chromium journeys against a dedicated server |
+| `npm run test:browsers` | Include WebKit and mobile Chromium |
+| `npm run verify` | Run all checks, build and smoke-test the standalone production server |
+
+Use `npm ci --prefix scripts/assets && npm run assets` only when regenerating icons and the social preview. See [AGENTS.md](AGENTS.md) for the test matrix.
 
 ## Deploy
 
-```bash
-# Deploy to Fly.io
-flyctl deploy --remote-only
-```
+See [deployment checks](docs/DEPLOYMENT.md). Deployment is a separate, explicit operation.
 
 ## Environment Variables
 

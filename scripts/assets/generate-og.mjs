@@ -14,12 +14,10 @@ ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
 // Draw the 52-tile grid (8 columns, 7 rows, some filled)
 const cols = 8;
-const rows = 7;
 const tileW = 48;
 const tileH = 27; // 16:9 aspect
 const gap = 6;
 const gridW = cols * tileW + (cols - 1) * gap;
-const gridH = rows * tileH + (rows - 1) * gap;
 const gridX = (WIDTH - gridW) / 2;
 const gridY = HEIGHT / 2 + 20;
 

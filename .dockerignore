@@ -1,0 +1,13 @@
+.git
+.github
+.next*
+**/node_modules
+.env*
+*.tsbuildinfo
+.cache
+.audit
+coverage
+playwright-report
+test-results
+scripts/assets
+*.log

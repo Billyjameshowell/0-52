@@ -67,7 +67,9 @@ export async function seedFixture(name: string) {
     : name === "legacy" || name === "broken" ? 3 : 12;
   for (let week = 1; week <= count; week++) await add("alice", open.year, week);
   if (name === "history") {
-    for (let week = 1; week <= 52; week += 3) await add("alice", open.year - 1, week);
+    for (const year of [open.year - 1, open.year - 2]) {
+      for (let week = 1; week <= WEEKS_PER_YEAR; week += 3) await add("alice", year, week);
+    }
   }
   if (name === "social") {
     for (const handle of ["bob", "carol"]) {

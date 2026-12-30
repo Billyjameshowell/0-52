@@ -7,10 +7,10 @@ Minimalist photo journal PWA — one photo per week, 52 weeks per year.
 https://oneper.fly.dev
 
 ## Repository
-https://github.com/botthew/0-52
+https://github.com/Billyjameshowell/0-52
 
 ## Key Paths
-- `/data/.openclaw/workspace/oneper` — project root
+- [Local development and verification](AGENTS.md)
 - `src/app/u/[handle]/profile-client.tsx` — main profile grid component
 - `src/lib/clientStore.ts` — the photos in this browser, in sync across tabs
 - `src/lib/photoDb.ts` — IndexedDB: thumbnails and full photos in separate stores
@@ -47,15 +47,9 @@ https://github.com/botthew/0-52
 - 🔲 Resend magic link auth
 - 🔲 Postgres + Tigris persistent storage
 
-## Deploy Command
-```bash
-cd /data/.openclaw/workspace/oneper
-export FLYCTL_INSTALL="/data/.fly"; export PATH="$FLYCTL_INSTALL/bin:$PATH"
-ACCESS=$(awk -F': ' '/^access_token:/{print $2}' /data/.fly/config.yml)
-REFRESH=$(awk -F': ' '/^refresh_token:/{print $2}' /data/.fly/config.yml)
-export FLY_ACCESS_TOKEN="$ACCESS,$REFRESH"
-flyctl deploy --remote-only
-```
+## Deploy
+
+See [deployment checks](docs/DEPLOYMENT.md).
 
 ## Git Workflow
 - Main branch: `main`
