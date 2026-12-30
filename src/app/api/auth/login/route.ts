@@ -9,20 +9,17 @@ import {
 
 export async function POST(req: Request) {
   const form = await req.formData();
-  const rawHandle = String(form.get("handle") ?? "").trim();
-  const handle = normalizeHandle(rawHandle);
-  
-  if (!handle) {
-    return NextResponse.json({ ok: false, error: "Missing or invalid handle" }, { status: 400 });
-  }
+  const handle = normalizeHandle(String(form.get("handle") ?? ""));
 
   // Build redirect URL from headers (Fly proxy sets these correctly)
   const headersList = await headers();
   const host = headersList.get("host") ?? headersList.get("x-forwarded-host") ?? "oneper.fly.dev";
   const proto = headersList.get("x-forwarded-proto") ?? "https";
-  const redirectUrl = `${proto}://${host}/u/${handle}`;
+  const origin = `${proto}://${host}`;
 
-  const res = NextResponse.redirect(redirectUrl);
+  if (!handle) return NextResponse.redirect(`${origin}/login?error=handle`, 303);
+
+  const res = NextResponse.redirect(`${origin}/u/${handle}`, 303);
   res.cookies.set({
     name: AUTH_COOKIE_NAME,
     value: encodeUserCookie(makeDevUser(handle)),

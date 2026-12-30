@@ -8,7 +8,7 @@ export type SessionUser = {
 const COOKIE_NAME = "oneper_user";
 
 export function normalizeHandle(input: string) {
-  const raw = input.trim();
+  const raw = input.trim().replace(/^@/, "");
   const beforeAt = raw.includes("@") ? raw.split("@")[0] : raw;
   return beforeAt
     .toLowerCase()

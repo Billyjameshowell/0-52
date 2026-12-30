@@ -9,7 +9,7 @@ export async function POST() {
   const proto = headersList.get("x-forwarded-proto") ?? "https";
   const redirectUrl = `${proto}://${host}/login`;
 
-  const res = NextResponse.redirect(redirectUrl);
+  const res = NextResponse.redirect(redirectUrl, 303);
   res.cookies.set({
     name: AUTH_COOKIE_NAME,
     value: "",
