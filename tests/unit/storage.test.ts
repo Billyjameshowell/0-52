@@ -54,22 +54,63 @@ async function expectStored(bytes: string, updatedAt = first) {
   expect(await (await db.readPhoto(id))?.text()).toBe(bytes);
 }
 
-// fake-indexeddb has no disk limit. Abort after the photo request succeeds, before commit.
-function exhaustQuota() {
+// Simulate browser storage errors after a request succeeds, before commit.
+function failWrites(matches: (store: string, value: unknown) => boolean, error: DOMException) {
   const put = IDBObjectStore.prototype.put;
   vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (this: IDBObjectStore, value, key) {
     const request = put.call(this, value, key);
-    if (this.name === "photos") {
+    if (matches(this.name, value)) {
       request.addEventListener("success", () => {
         this.transaction.abort();
-        Object.defineProperty(this.transaction, "error", { value: new DOMException("Full", "QuotaExceededError") });
+        Object.defineProperty(this.transaction, "error", { value: error });
       });
     }
     return request;
   });
 }
 
+function exhaustQuota() {
+  failWrites((store) => store === "photos", new DOMException("Full", "QuotaExceededError"));
+}
+
 describe("photo transactions", () => {
+  const thumb = new Blob(["thumb:first"], { type: "image/webp" });
+  const photo = new Blob(["first"], { type: "image/jpeg" });
+  const post = { id, ...slot, handle: "ada", createdAt: first, updatedAt: first, thumb };
+
+  it.each(["writePost", "replaceSandbox"])("%s keeps images when private WebKit rejects Blob writes", async (method) => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_SANDBOX", "1");
+    db = await import("@/lib/photoDb");
+    failWrites(
+      (_, value) => value instanceof Blob ||
+        (typeof value === "object" && value !== null && "thumb" in value && value.thumb instanceof Blob),
+      new DOMException("Error preparing Blob/File", "UnknownError"),
+    );
+    if (method === "replaceSandbox") await db.replaceSandbox([{ post, photo }]);
+    else await db.writePost(post, photo, () => true);
+    await expectStored("first");
+    expect((await db.readPosts())[0].thumb.type).toBe("image/webp");
+    expect((await db.readPhoto(id))?.type).toBe("image/jpeg");
+  });
+
+  it("reads and replaces existing Blob records", async () => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(db.LIBRARY_NAME, 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("posts", { keyPath: "id" }).put(post);
+        request.result.createObjectStore("photos").put(photo, id);
+      };
+      request.onsuccess = () => { request.result.close(); resolve(); };
+      request.onerror = () => reject(request.error);
+    });
+    await expectStored("first");
+    vi.setSystemTime(later);
+    await save("second", first);
+    await expectStored("second", later);
+  });
+
   it("starts empty and reads the committed thumbnail and original separately", async () => {
     expect(await db.readPosts()).toEqual([]);
     expect(await db.readPhoto(id)).toBeUndefined();
