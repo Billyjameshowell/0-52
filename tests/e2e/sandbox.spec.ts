@@ -36,8 +36,10 @@ test("changing the clock moves the profile into week 53 and back", async ({ page
   await page.getByLabel("Sandbox time (UTC)").fill("2026-12-30T17:00");
   await page.getByRole("button", { name: "Set UTC" }).click();
   await expect(page.locator("summary")).toContainText("2026-12-30");
+  await expect(page.getByText("12/52 filled")).toBeVisible();
   await expect(page.getByText("Year complete", { exact: true })).toBeVisible();
   await page.locator("summary").click();
   await page.getByRole("button", { name: "Use server time" }).click();
   await expect(page.locator("summary")).toContainText("2026-06-17");
+  await expect(page.getByRole("list").getByRole("button", { name: "Upload week 25" })).toBeVisible();
 });
