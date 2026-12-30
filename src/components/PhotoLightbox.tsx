@@ -26,7 +26,7 @@ function Chevron({ label, path, disabled, onClick }: { label: string; path: stri
  * in view and its two neighbours are loaded.
  */
 export default function PhotoLightbox({
-  posts,
+  posts: latest,
   opened,
   showHandle = false,
   replace,
@@ -42,8 +42,11 @@ export default function PhotoLightbox({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(() => posts.findIndex((p) => p.id === opened.id));
-  const post = posts[Math.min(index, posts.length - 1)];
+  // The strip keeps the order it opened with, so a photo added in another tab moves nothing.
+  const [order] = useState(() => latest.map((p) => p.id));
+  const posts = order.flatMap((id) => latest.find((p) => p.id === id) ?? []);
+  const [index, setIndex] = useState(() => order.indexOf(opened.id));
+  const post = posts[index];
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current!;

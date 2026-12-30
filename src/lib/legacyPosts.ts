@@ -1,7 +1,7 @@
 import { makeThumb } from "@/lib/imageCrop";
 import { LEGACY_KEY, readPosts, writePost, type StoredPost } from "@/lib/photoDb";
 import { postId } from "@/lib/types";
-import { getOpenWeek } from "@/lib/weekTime";
+import { getOpenWeek, isOpen } from "@/lib/weekTime";
 import { WEEKS_PER_YEAR } from "@/lib/weeks";
 
 export type LegacyPhoto = { post: StoredPost; photo: Blob };
@@ -37,8 +37,9 @@ async function convert(entry: LegacyEntry): Promise<LegacyPhoto> {
 
 /**
  * Copies photos from the old localStorage list. Safe to repeat and to run in two tabs:
- * the newer photo for a week always wins, and the old list goes only once every photo
- * in it is stored. Returns the photos that could not be stored, so they can still be shown.
+ * a newer photo replaces a stored one only if its week was open when it was taken. A photo
+ * leaves the old list only once it is stored, or once a newer one has taken its week.
+ * Returns the photos that could not be stored, so they can still be shown.
  */
 export async function importLegacyPosts(): Promise<{ unstored: LegacyPhoto[]; complete: boolean }> {
   const raw = localStorage.getItem(LEGACY_KEY);
@@ -46,13 +47,14 @@ export async function importLegacyPosts(): Promise<{ unstored: LegacyPhoto[]; co
 
   let entries: LegacyEntry[];
   try {
-    entries = JSON.parse(raw).filter(Boolean);
+    entries = JSON.parse(raw).filter((entry: LegacyEntry | null) => entry?.imageDataUrl);
   } catch {
     return { unstored: [], complete: false };
   }
 
   const stored = new Map((await readPosts().catch(() => [])).map((p) => [p.id, p.updatedAt]));
   const unstored: LegacyPhoto[] = [];
+  const refused: LegacyEntry[] = [];
   let complete = true;
   for (const entry of entries) {
     const id = postId(entry.handle, entry.year ?? getOpenWeek().year, entry.week);
@@ -61,7 +63,15 @@ export async function importLegacyPosts(): Promise<{ unstored: LegacyPhoto[]; co
     try {
       converted = await convert(entry);
       const { post, photo } = converted;
-      await writePost(post, photo, (existing) => !existing || existing.updatedAt < post.updatedAt);
+      const wasOpen = isOpen(post, getOpenWeek(new Date(post.updatedAt)));
+      let locked = false;
+      await writePost(post, photo, (existing) => {
+        if (!existing) return true;
+        const newer = existing.updatedAt < post.updatedAt;
+        locked = newer && !wasOpen;
+        return newer && wasOpen;
+      });
+      if (locked) refused.push(entry);
     } catch {
       complete = false;
       if (converted) unstored.push(converted);
@@ -69,6 +79,9 @@ export async function importLegacyPosts(): Promise<{ unstored: LegacyPhoto[]; co
   }
 
   // An old tab may have added a photo meanwhile. Its storage event starts another import.
-  if (complete && localStorage.getItem(LEGACY_KEY) === raw) localStorage.removeItem(LEGACY_KEY);
+  if (complete && localStorage.getItem(LEGACY_KEY) === raw) {
+    if (refused.length) localStorage.setItem(LEGACY_KEY, JSON.stringify(refused));
+    else localStorage.removeItem(LEGACY_KEY);
+  }
   return { unstored, complete };
 }

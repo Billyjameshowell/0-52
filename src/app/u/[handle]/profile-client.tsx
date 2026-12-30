@@ -96,14 +96,14 @@ export default function ProfileClient({
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dropping, setDropping] = useState(false);
-  const [opened, setOpened] = useState<{ id: string; from: HTMLElement } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; year: number; from: HTMLElement } | null>(null);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<{ slot: IsoWeek; seen: string | undefined } | null>(null);
   const frameRef = useRef<HTMLLIElement>(null);
   const [frameInView, setFrameInView] = useState(true);
 
-  const canUpload = canEdit && isCurrentYear && !yearComplete;
+  const canUpload = ready && canEdit && isCurrentYear && !yearComplete;
 
   const save = async (file: File, slot: IsoWeek, seen: string | undefined) => {
     setSaving(true);
@@ -119,7 +119,7 @@ export default function ProfileClient({
   };
 
   const pick = (week: number) => {
-    if (saving) return;
+    if (saving || !canUpload) return;
     pickRef.current = { slot: { year, week }, seen: byWeek.get(week)?.updatedAt };
     fileRef.current?.click();
   };
@@ -193,7 +193,7 @@ export default function ProfileClient({
   };
 
   const exportGrid = async () => {
-    if (exporting) return;
+    if (exporting || !ready) return;
     setExporting(true);
     setMessage(null);
     try {
@@ -293,9 +293,7 @@ export default function ProfileClient({
           ) : !isCurrentYear ? (
             <span className="text-xs text-zinc-500">Viewing {year}</span>
           ) : yearComplete ? (
-            <span className="text-xs text-zinc-500">
-              {year} is complete. {year + 1} opens {yearOpensOn(year + 1)}.
-            </span>
+            <span className="text-xs text-zinc-500">Year complete</span>
           ) : (
             <button
               type="button"
@@ -334,7 +332,7 @@ export default function ProfileClient({
                 post={byWeek.get(week)}
                 current={current}
                 dropping={current && dropping}
-                onView={(post, from) => setOpened({ id: post.id, from })}
+                onView={(post, from) => setOpened({ id: post.id, year, from })}
                 onPick={canUpload && isOpen({ year, week }, open) ? () => pick(week) : undefined}
               />
             </li>
@@ -344,7 +342,7 @@ export default function ProfileClient({
 
       {opened && (
         <PhotoLightbox
-          posts={posts}
+          posts={allPosts.filter((p) => p.year === opened.year).sort((a, b) => a.week - b.week)}
           opened={opened}
           replace={{
             label: saving ? "Saving…" : "Replace",
@@ -358,29 +356,33 @@ export default function ProfileClient({
 
       {canEdit && (
         <div className="mt-6 rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
-          <div className="font-medium text-zinc-900">Upload rules</div>
-          <div className="mt-1 space-y-1">
-            <div>• Photos are center-cropped to 16:9 (landscape).</div>
-            {yearComplete ? (
-              <div>
-                • {open.year} is complete. {open.year + 1} opens on{" "}
-                <span className="font-medium text-zinc-900">{yearOpensOn(open.year + 1)} at 12pm ET</span>.
+          {yearComplete ? (
+            <div>
+              {open.year} is complete. {open.year + 1} opens on{" "}
+              <span className="font-medium text-zinc-900">{yearOpensOn(open.year + 1)} at 12pm ET</span>.
+            </div>
+          ) : (
+            <>
+              <div className="font-medium text-zinc-900">Upload rules</div>
+              <div className="mt-1 space-y-1">
+                <div>• Photos are center-cropped to 16:9 (landscape).</div>
+                {ANY_WEEK_MODE ? (
+                  <div>
+                    • <span className="font-medium text-zinc-900">Any-week mode is ON</span> (for testing grids). Click any week.
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      • This week&apos;s slot is <span className="font-medium text-zinc-900">{thisWeek}</span>.
+                    </div>
+                    <div>
+                      • You can swap your photo until <span className="font-medium text-zinc-900">Monday 12pm ET</span>. After that, it&apos;s saved forever.
+                    </div>
+                  </>
+                )}
               </div>
-            ) : ANY_WEEK_MODE ? (
-              <div>
-                • <span className="font-medium text-zinc-900">Any-week mode is ON</span> (for testing grids). Click any week.
-              </div>
-            ) : (
-              <>
-                <div>
-                  • This week&apos;s slot is <span className="font-medium text-zinc-900">{thisWeek}</span>.
-                </div>
-                <div>
-                  • You can swap your photo until <span className="font-medium text-zinc-900">Monday 12pm ET</span>. After that, it&apos;s saved forever.
-                </div>
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
       )}
     </div>

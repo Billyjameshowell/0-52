@@ -1,3 +1,5 @@
+import { WEEKS_PER_YEAR } from "@/lib/weeks";
+
 export type IsoWeek = { year: number; week: number };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -49,7 +51,8 @@ export function getOpenWeek(now = new Date()): IsoWeek {
 }
 
 export function isOpen(slot: IsoWeek, open = getOpenWeek()): boolean {
-  return slot.year === open.year && (ANY_WEEK_MODE || slot.week === open.week);
+  if (open.week > WEEKS_PER_YEAR || slot.year !== open.year) return false;
+  return ANY_WEEK_MODE || slot.week === open.week;
 }
 
 /**
