@@ -1,3 +1,4 @@
+import { appNow } from "@/lib/clock";
 import { WEEKS_PER_YEAR } from "@/lib/weeks";
 
 export type IsoWeek = { year: number; week: number };
@@ -46,7 +47,7 @@ export function isoWeek(dateUtcLike: Date): IsoWeek {
  * The week that takes photos now. It changes on Monday at 12:00 ET, not at midnight.
  * Week 53 has no slot: the year is complete until week 1 opens.
  */
-export function getOpenWeek(now = new Date()): IsoWeek {
+export function getOpenWeek(now = appNow()): IsoWeek {
   return isoWeek(new Date(toEt(now).getTime() - DAY / 2));
 }
 
@@ -59,7 +60,7 @@ export function isOpen(slot: IsoWeek, open = getOpenWeek()): boolean {
  * Get current week of the year (1-52) for display in wordmark.
  * Updates every Sunday at midnight ET (Sunday-start week).
  */
-export function getCurrentWeekET(now = new Date()): number {
+export function getCurrentWeekET(now = appNow()): number {
   const et = toEt(now);
   const jan1 = new Date(Date.UTC(et.getUTCFullYear(), 0, 1));
   const daysSinceYearStart = Math.floor((et.getTime() - jan1.getTime()) / DAY);

@@ -1,3 +1,4 @@
+import { appNow, SANDBOX } from "@/lib/clock";
 import { announceChange } from "@/lib/clientStore";
 import { makePhoto } from "@/lib/imageCrop";
 import { writePost } from "@/lib/photoDb";
@@ -26,7 +27,7 @@ export async function savePhoto(input: {
   });
   const { photo, thumb } = await makePhoto(source).finally(() => source.close());
 
-  const now = new Date().toISOString();
+  const now = appNow().toISOString();
   const post = { id: postId(handle, slot.year, slot.week), handle, ...slot, createdAt: now, updatedAt: now, thumb };
   let closed = false;
   let saved: boolean;
@@ -34,6 +35,10 @@ export async function savePhoto(input: {
     saved = await writePost(post, photo, (existing) => {
       closed = !isOpen(slot);
       post.createdAt = existing?.createdAt ?? now;
+      // updatedAt doubles as a revision for thumbnails and stale-tab checks.
+      if (SANDBOX && existing && existing.updatedAt >= now) {
+        post.updatedAt = new Date(Date.parse(existing.updatedAt) + 1).toISOString();
+      }
       return !closed && (!existing || existing.updatedAt === seen);
     });
   } catch (error) {

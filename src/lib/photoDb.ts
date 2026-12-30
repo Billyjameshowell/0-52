@@ -1,17 +1,19 @@
+import { SANDBOX } from "@/lib/clock";
 import type { WeeklyPost } from "@/lib/types";
 
 // The grid reads "posts", which carry a small thumbnail. Full photos stay in "photos" until opened.
 export type StoredPost = WeeklyPost & { thumb: Blob };
 
 // Where posts lived before IndexedDB: a JSON array with data URLs, in localStorage.
-export const LEGACY_KEY = "oneper_posts_v2";
+export const LEGACY_KEY = SANDBOX ? "oneper_sandbox_posts_v2" : "oneper_posts_v2";
+export const LIBRARY_NAME = SANDBOX ? "oneper_sandbox" : "oneper";
 
 let connection: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   if (connection) return connection;
   const opening = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("oneper", 1);
+    const request = indexedDB.open(LIBRARY_NAME, 1);
     request.onupgradeneeded = () => {
       request.result.createObjectStore("posts", { keyPath: "id" });
       request.result.createObjectStore("photos");
@@ -67,6 +69,25 @@ export async function writePost(
       tx.objectStore("photos").put(photo, post.id);
     };
     tx.oncomplete = () => resolve(allowed);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+// Replace the sandbox in one transaction so other tabs never see a partial grid.
+export async function replaceSandbox(rows: { post: StoredPost; photo: Blob }[]) {
+  if (!SANDBOX) throw new Error("Sandbox disabled");
+  const db = await open();
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(["posts", "photos"], "readwrite");
+    const posts = tx.objectStore("posts");
+    const photos = tx.objectStore("photos");
+    posts.clear();
+    photos.clear();
+    for (const { post, photo } of rows) {
+      posts.put(post);
+      photos.put(photo, post.id);
+    }
+    tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
   });
 }

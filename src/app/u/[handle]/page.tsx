@@ -1,3 +1,4 @@
+import { serverNow } from "@/lib/serverClock";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getServerUser, normalizeHandle } from "@/lib/auth";
@@ -25,7 +26,7 @@ export default async function ProfilePage({ params }: Props) {
       handle={handle}
       canEdit={viewer?.handle === handle}
       viewerHandle={viewer?.handle ?? null}
-      serverWeek={getOpenWeek()}
+      serverWeek={getOpenWeek(await serverNow())}
     />
   );
 }

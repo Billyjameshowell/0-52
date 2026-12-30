@@ -1,3 +1,6 @@
+import { SANDBOX } from "@/lib/clock";
+import { serverNow } from "@/lib/serverClock";
+import SandboxControls from "@/components/SandboxControls";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PostForm from "@/components/PostForm";
@@ -42,6 +45,7 @@ export const metadata: Metadata = {
 };
 
 async function TopNav() {
+  const now = await serverNow();
   const user = await getServerUser();
   const handle = user?.handle;
   const profile = handle ? `/u/${handle}` : "/login";
@@ -50,7 +54,7 @@ async function TopNav() {
     <header className="sticky top-0 z-10 border-b border-zinc-900 bg-white text-neutral-950">
       <div className="mx-auto flex h-[54px] max-w-5xl items-center justify-between px-4">
         <div className="flex items-center gap-4">
-          <Wordmark week={getCurrentWeekET()} />
+          <Wordmark week={getCurrentWeekET(now)} />
           <nav className="hidden items-center gap-3 text-sm font-medium sm:flex">
             <Link className="py-2.5 hover:underline" href="/feed" prefetch>
               Feed
@@ -80,6 +84,7 @@ async function TopNav() {
           )}
         </div>
       </div>
+      {SANDBOX && <SandboxControls instant={now.toISOString()} />}
     </header>
   );
 }

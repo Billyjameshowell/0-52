@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { LegacyPhoto } from "@/lib/legacyPosts";
-import { LEGACY_KEY, readPhoto, readPosts, type StoredPost } from "@/lib/photoDb";
+import { SANDBOX } from "@/lib/clock";
+import { LEGACY_KEY, LIBRARY_NAME, readPhoto, readPosts, type StoredPost } from "@/lib/photoDb";
 import type { WeeklyPost } from "@/lib/types";
 
 export type Post = WeeklyPost & { thumbUrl: string };
@@ -69,16 +70,53 @@ async function importLegacy() {
   }
 }
 
+async function initialize() {
+  if (SANDBOX) {
+    const url = new URL(location.href);
+    const fixture = url.searchParams.get("fixture");
+    if (fixture) {
+      const { FIXTURES, seedFixture } = await import("@/lib/fixtures");
+      if (FIXTURES.includes(fixture)) {
+        try {
+          await seedFixture(fixture);
+          url.searchParams.delete("fixture");
+          history.replaceState(history.state, "", url);
+        } catch (error) {
+          console.error("Could not load sandbox fixture", error);
+          library = { ready: true, posts: [], problem: "Sandbox fixture failed. Reload to retry." };
+          listeners.forEach((notify) => notify());
+          return;
+        }
+        await importLegacy();
+        channel?.postMessage("reset");
+        await refresh();
+        return;
+      }
+    }
+  }
+  await importLegacy();
+  await refresh();
+}
+
 function start() {
   if (channel) return;
-  channel = new BroadcastChannel("oneper");
-  channel.onmessage = refresh;
+  channel = new BroadcastChannel(LIBRARY_NAME);
+  channel.onmessage = async (event) => {
+    if (SANDBOX && event.data === "reset") {
+      for (const { url } of thumbs.values()) URL.revokeObjectURL(url);
+      thumbs.clear();
+      unstored = [];
+      importFailed = false;
+      await importLegacy();
+    }
+    await refresh();
+  };
   window.addEventListener("pageshow", (e) => e.persisted && refresh());
   // A tab still running the old version writes to the old list.
   window.addEventListener("storage", (e) => {
     if (e.key === LEGACY_KEY && e.newValue) importLegacy().then(announceChange);
   });
-  importLegacy().then(refresh);
+  void initialize();
 }
 
 function subscribe(listener: () => void) {
