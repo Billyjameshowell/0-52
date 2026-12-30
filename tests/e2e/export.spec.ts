@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "./browser";
+import { expect, test } from "@playwright/test";
 import { login, upload } from "./photos";
 
 test("the downloaded PNG places the photo in week 25 and leaves week 26 empty", async ({ page }) => {

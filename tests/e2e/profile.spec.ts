@@ -1,4 +1,4 @@
-import { expect, test } from "./browser";
+import { expect, test } from "@playwright/test";
 import { choosePhoto, currentTile, expectPhoto, login, photoFile, seed, upload } from "./photos";
 
 test.beforeEach(async ({ page }) => {

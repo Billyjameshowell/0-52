@@ -1,4 +1,4 @@
-import { expect, test } from "./browser";
+import { expect, test } from "@playwright/test";
 
 test("reset and migration leave the ordinary library alone", async ({ page }) => {
   await page.goto("/u/alice");
