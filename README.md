@@ -21,28 +21,40 @@ A minimalist photo journal app where you capture one moment each week. No likes,
 - **Framework:** Next.js 16 (App Router)
 - **Styling:** Tailwind CSS
 - **Hosting:** Fly.io
-- **Storage:** localStorage (dev) → Postgres + Tigris (planned)
+- **Storage:** IndexedDB in the browser (dev) → Postgres + Tigris (planned)
 - **Auth:** Dev-mode cookies → Resend magic links (planned)
 
 ## Development
 
-```bash
-# Install dependencies
-npm install
+Use Node 22. A fresh checkout needs no database or credentials.
 
-# Run dev server
+```sh
+npm ci
+npx playwright install chromium webkit
+npm run doctor
 npm run dev
-
-# Build for production
-npm run build
 ```
+
+For sample data run `npm run dev:demo` and **open the printed profile URL**. The browser creates the sandbox database on that origin. You can also use `npm run dev:normal`, `dev:monday`, `dev:year-end` or `dev:week53` to start at a fixed time. Set `NEXT_PUBLIC_DEV_NOW` to an ISO timestamp with a timezone for a custom start.
+
+In the sandbox, visit `/u/alice?fixture=normal`. Replace `normal` with `empty`, `full`, `history`, `social`, `legacy` or `broken` to replace the sample library. `npm run dev:reset` prints the empty fixture link when starting a new sandbox server. A running server can use the link directly. These controls never reset the normal library.
+
+| Command | Use |
+| --- | --- |
+| `npm run check:fast` | Check types, lint changed source and run related tests. Falls back to full checks for broader changes. |
+| `npm run check` | Run TypeScript, cached ESLint and the full unit suite concurrently |
+| `npm run test:watch` | Rerun unit tests during edits |
+| `npm run test:e2e` | Run Chromium journeys against a dedicated server |
+| `npm run test:browsers` | Include WebKit and mobile Chromium |
+| `npm run build` | Build with Webpack and scan production JavaScript for sandbox code |
+| `npm run test:production` | After building, test the standalone server over HTTP and exercise login, upload, replacement and reload in a fresh Chromium profile |
+| `npm run verify` | Run all checks including the production browser test and a container smoke test. Requires Docker. |
+
+Use `npm ci --prefix scripts/assets && npm run assets` only when regenerating icons and the social preview. See [AGENTS.md](AGENTS.md) for the test matrix.
 
 ## Deploy
 
-```bash
-# Deploy to Fly.io
-flyctl deploy --remote-only
-```
+See [deployment checks](docs/DEPLOYMENT.md). Deployment is a separate, explicit operation.
 
 ## Environment Variables
 

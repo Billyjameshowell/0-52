@@ -1,6 +1,6 @@
 # Oneper — Deployment notes (V1)
 
-This repo currently runs in **dev-local mode** for data (localStorage) and **dev auth** (cookie set by `DEV_LOGIN` or `/login`).
+This repo currently runs in **dev-local mode** for data (IndexedDB in the browser) and **dev auth** (cookie set by `DEV_LOGIN` or `/login`).
 
 ## Environment variables
 
@@ -46,3 +46,11 @@ fly postgres attach --app <app> <pg-name>
 ```
 
 > Once DB-backed flows land, remember to run migrations on deploy.
+
+## Release checks
+
+Start Docker and run `npm run verify` locally. This includes `npm run test:production` against the standalone build and the container check. The command `npm run smoke:container` builds the image, starts it on a temporary loopback port, checks the health endpoint, redirect, pages and CSS, then stops that container.
+
+When authorized to deploy, use `npm run deploy`. It calls Fly and then runs the same HTTP checks against https://oneper.fly.dev. Fly checks `/api/health` during rollout. The GitHub workflow also runs on successful production deployment events or manual dispatch. A direct Fly deployment does not need to emit a GitHub event.
+
+To repeat checks without deploying, run `npm run smoke -- https://oneper.fly.dev`. The smoke test assumes DEV_LOGIN is disabled. It makes read-only requests and never posts a photo.

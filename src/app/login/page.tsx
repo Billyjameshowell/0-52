@@ -1,14 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { devLoginHandleFromEnv, getServerUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import PostForm from "@/components/PostForm";
+import { devLoginHandleFromEnv, getServerUser } from "@/lib/auth";
 
-export default async function LoginPage() {
+export const metadata: Metadata = { title: "Login" };
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const user = await getServerUser();
   if (user) redirect(`/u/${user.handle}`);
 
   const dev = devLoginHandleFromEnv();
+  const { error } = await searchParams;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6">
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6">
       <h1 className="text-2xl font-semibold tracking-tight">0/52</h1>
       <p className="mt-2 text-sm text-zinc-600">
         {dev
@@ -17,28 +26,36 @@ export default async function LoginPage() {
       </p>
 
       {!dev && (
-        <form
+        <PostForm
           className="mt-6 space-y-3"
           action="/api/auth/login"
-          method="post"
+          submit="Continue"
+          submitClassName="btn btn-primary w-full text-base disabled:opacity-60"
         >
           <label className="block">
             <span className="text-sm font-medium">Handle</span>
             <input
               name="handle"
+              required
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="user52"
-              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-black/10"
+              aria-invalid={!!error}
+              aria-describedby={error ? "handle-error" : undefined}
+              className="mt-1 w-full rounded-lg border border-zinc-900 bg-white px-3 py-2 placeholder:text-zinc-500"
             />
           </label>
-          <button className="w-full rounded-lg bg-black px-3 py-2 text-white">
-            Continue
-          </button>
-        </form>
+          {error && (
+            <p id="handle-error" className="text-sm">
+              Use letters, numbers, dashes or underscores.
+            </p>
+          )}
+        </PostForm>
       )}
 
       <div className="mt-8 text-sm">
-        <Link className="underline" href="/feed">
+        <Link className="-my-2.5 inline-block py-2.5 underline" href="/feed">
           Continue without logging in
         </Link>
       </div>

@@ -1,24 +1,24 @@
-"use client";
-
-import type { WeeklyPost } from "@/lib/types";
+import type { Post } from "@/lib/clientStore";
 import { WEEKS_PER_YEAR, weekLabel } from "@/lib/weeks";
 
+const FONT = "system-ui, -apple-system, Segoe UI, Roboto";
+
 async function loadImage(src: string): Promise<HTMLImageElement> {
-  return await new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
 }
 
-export async function exportProfileGridPng(opts: {
+export async function exportProfileGridPng({
+  handle,
+  posts,
+  year,
+}: {
   handle: string;
-  posts: WeeklyPost[];
-  year?: number;
+  posts: Post[];
+  year: number;
 }) {
-  const year = opts.year ?? new Date().getFullYear();
-  
   // Landscape tiles (16:9 aspect ratio)
   const cols = 8;
   const rows = 7; // 52 weeks = 8*6 + 4 = need 7 rows
@@ -36,6 +36,7 @@ export async function exportProfileGridPng(opts: {
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Missing canvas context");
+  ctx.imageSmoothingQuality = "high";
 
   // Background
   ctx.fillStyle = "#fafafa";
@@ -43,84 +44,62 @@ export async function exportProfileGridPng(opts: {
 
   // Header
   ctx.fillStyle = "#18181b";
-  ctx.font = "bold 24px system-ui, -apple-system, Segoe UI, Roboto";
-  ctx.fillText(`@${opts.handle}`, pad, pad + 28);
+  ctx.font = `bold 24px ${FONT}`;
+  ctx.fillText(`@${handle}`, pad, pad + 28);
 
   ctx.fillStyle = "#71717a";
-  ctx.font = "500 12px system-ui, -apple-system, Segoe UI, Roboto";
-  ctx.fillText(`${year} — 0/52`, pad, pad + 46);
+  ctx.font = `500 12px ${FONT}`;
+  ctx.fillText(`${year} — ${posts.length}/${WEEKS_PER_YEAR}`, pad, pad + 46);
 
-  const byWeek = new Map<number, WeeklyPost>();
-  for (const p of opts.posts) byWeek.set(p.week, p);
+  const byWeek = new Map(posts.map((p) => [p.week, p]));
+  const images = await Promise.all(
+    Array.from({ length: WEEKS_PER_YEAR }, async (_, i) => {
+      const post = byWeek.get(i + 1);
+      return post ? loadImage(post.thumbUrl).catch(() => null) : null;
+    }),
+  );
 
-  for (let week = 1; week <= WEEKS_PER_YEAR; week++) {
-    const idx = week - 1;
-    const r = Math.floor(idx / cols);
-    const c = idx % cols;
-    const x = pad + c * (tileW + gap);
-    const y = pad + headerH + r * (tileH + gap);
+  images.forEach((img, idx) => {
+    const x = pad + (idx % cols) * (tileW + gap);
+    const y = pad + headerH + Math.floor(idx / cols) * (tileH + gap);
 
-    // Tile background
-    ctx.fillStyle = "#f4f4f5";
-    ctx.fillRect(x, y, tileW, tileH);
-
-    const post = byWeek.get(week);
-    if (post?.imageDataUrl) {
-      try {
-        const img = await loadImage(post.imageDataUrl);
-        // Cover fill
-        const scale = Math.max(tileW / img.width, tileH / img.height);
-        const dw = img.width * scale;
-        const dh = img.height * scale;
-        const dx = x + (tileW - dw) / 2;
-        const dy = y + (tileH - dh) / 2;
-        
-        // Clip to tile bounds
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x, y, tileW, tileH);
-        ctx.clip();
-        ctx.drawImage(img, dx, dy, dw, dh);
-        ctx.restore();
-      } catch {
-        // fall through to week label
-      }
+    if (img) {
+      ctx.drawImage(img, x, y, tileW, tileH);
+    } else {
+      ctx.fillStyle = "#f4f4f5";
+      ctx.fillRect(x, y, tileW, tileH);
+      ctx.fillStyle = "#6b6b74";
+      ctx.font = `600 12px ${FONT}`;
+      const label = weekLabel(idx + 1);
+      const textW = ctx.measureText(label).width;
+      ctx.fillText(label, x + (tileW - textW) / 2, y + tileH / 2 + 4);
     }
 
     // Border
     ctx.strokeStyle = "#d4d4d8";
     ctx.lineWidth = 1;
     ctx.strokeRect(x, y, tileW, tileH);
-
-    // Week label for empty tiles
-    if (!post?.imageDataUrl) {
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "600 12px system-ui, -apple-system, Segoe UI, Roboto";
-      const label = weekLabel(week);
-      const textW = ctx.measureText(label).width;
-      ctx.fillText(label, x + (tileW - textW) / 2, y + tileH / 2 + 4);
-    }
-  }
+  });
 
   // Watermark
   ctx.fillStyle = "#a1a1aa";
-  ctx.font = "500 10px system-ui, -apple-system, Segoe UI, Roboto";
+  ctx.font = `500 10px ${FONT}`;
   ctx.fillText("0/52", width - pad - 30, height - pad + 4);
 
   const blob: Blob = await new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png");
   });
 
-  const file = new File([blob], `${opts.handle}-${year}.png`, {
-    type: "image/png",
-  });
+  const file = new File([blob], `${handle}-${year}.png`, { type: "image/png" });
 
-  if (navigator.share && (navigator as any).canShare?.({ files: [file] })) {
-    await navigator.share({
-      title: `@${opts.handle} — ${year}`,
-      files: [file],
-    });
-    return;
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ title: `@${handle} — ${year}`, files: [file] });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return; // closed by the person
+      // Sharing was refused, so download instead.
+    }
   }
 
   const url = URL.createObjectURL(blob);

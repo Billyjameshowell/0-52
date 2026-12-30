@@ -1,22 +1,18 @@
+import { SANDBOX } from "@/lib/clock";
+import { serverNow } from "@/lib/serverClock";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import PostForm from "@/components/PostForm";
+import Wordmark from "@/components/Wordmark";
 import { getServerUser } from "@/lib/auth";
 import { getCurrentWeekET } from "@/lib/weekTime";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "0/52 — One photo per week",
+  title: {
+    default: "0/52 — One photo per week",
+    template: "%s — 0/52",
+  },
   description: "Capture your year, one photo at a time. 52 weeks. 52 moments. No likes, no noise — just your visual journal.",
   metadataBase: new URL("https://oneper.fly.dev"),
   openGraph: {
@@ -48,58 +44,49 @@ export const metadata: Metadata = {
 };
 
 async function TopNav() {
+  const SandboxControls = process.env.NODE_ENV === "development" && SANDBOX
+    ? (await import("@/components/SandboxControls")).default
+    : null;
+  const now = await serverNow();
   const user = await getServerUser();
   const handle = user?.handle;
-  const currentWeek = getCurrentWeekET();
+  const profile = handle ? `/u/${handle}` : "/login";
 
   return (
-    <header className="sticky top-0 z-10 border-b border-zinc-300 bg-white backdrop-blur-sm">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-10 border-b border-zinc-900 bg-white text-neutral-950">
+      <div className="mx-auto flex h-[54px] max-w-5xl items-center justify-between px-4">
         <div className="flex items-center gap-4">
-          <Link href="/feed" className="text-base font-bold tracking-tight text-zinc-900">
-            {currentWeek}/52
-          </Link>
-          <nav className="hidden items-center gap-3 text-sm font-medium text-zinc-800 sm:flex">
-            <Link className="hover:underline" href="/feed">
+          <Wordmark week={getCurrentWeekET(now)} />
+          <nav className="hidden items-center gap-3 text-sm font-medium sm:flex">
+            <Link className="py-2.5 hover:underline" href="/feed" prefetch>
               Feed
             </Link>
-            <Link
-              className="hover:underline"
-              href={handle ? `/u/${handle}` : "/login"}
-            >
+            <Link className="py-2.5 hover:underline" href={profile} prefetch>
               Profile
             </Link>
           </nav>
         </div>
 
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-[3px] text-sm">
           {handle ? (
             <>
-              <Link
-                href={`/u/${handle}`}
-                className="rounded-md border border-zinc-300 bg-white p-1.5 text-zinc-900 hover:bg-zinc-100"
-                title={`@${handle}`}
-              >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
+              <Link href={profile} prefetch className="btn-compact" title={`@${handle}`} aria-label="Your profile">
+                <span className="px-1.5 py-1.5">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </span>
               </Link>
-              <form action="/api/auth/logout" method="post">
-                <button className="rounded-md border border-zinc-300 bg-white px-2 py-1 font-medium text-zinc-900 hover:bg-zinc-100">
-                  Logout
-                </button>
-              </form>
+              <PostForm action="/api/auth/logout" submit={<span>Logout</span>} submitClassName="btn-compact" />
             </>
           ) : (
-            <Link
-              className="rounded-md border border-zinc-300 bg-white px-2 py-1 font-medium text-zinc-900 hover:bg-zinc-100"
-              href="/login"
-            >
-              Login
+            <Link className="btn-compact" href="/login">
+              <span>Login</span>
             </Link>
           )}
         </div>
       </div>
+      {SandboxControls && <SandboxControls instant={now.toISOString()} />}
     </header>
   );
 }
@@ -111,12 +98,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-zinc-50 font-sans antialiased text-zinc-900`}
-        style={{ backgroundColor: "#fafafa", color: "#18181b" }}
-      >
+      <body className="flex min-h-dvh flex-col bg-zinc-50 font-sans text-zinc-900 antialiased">
         <TopNav />
-        <main className="mx-auto w-full max-w-5xl px-4 py-6">{children}</main>
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6">{children}</main>
       </body>
     </html>
   );

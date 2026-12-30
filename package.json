@@ -4,11 +4,32 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "dev:normal": "node scripts/dev.mjs normal",
+    "dev:monday": "node scripts/dev.mjs monday",
+    "dev:year-end": "node scripts/dev.mjs year-end",
+    "dev:week53": "node scripts/dev.mjs week53",
+    "dev:demo": "node scripts/dev.mjs demo",
+    "dev:reset": "node scripts/dev.mjs reset",
+    "doctor": "node scripts/doctor.mjs",
+    "build": "next build --webpack && node scripts/check-bundle.mjs",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint . --cache --cache-location .cache/eslint --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "node scripts/check.mjs",
+    "check:fast": "node scripts/check.mjs --fast",
+    "test:e2e": "playwright test --project=chromium",
+    "test:browsers": "playwright test",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:build": "node scripts/smoke.mjs --build",
+    "verify": "npm run check && npm run test:browsers && npm run build && npm run test:production && npm run smoke:container",
+    "assets": "node scripts/assets/generate-favicon.mjs && node scripts/assets/generate-og.mjs",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "smoke:container": "sh scripts/container-smoke.sh",
+    "deploy": "flyctl deploy --remote-only && npm run smoke -- https://oneper.fly.dev",
+    "test:production": "node scripts/smoke.mjs --build --browser"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",
@@ -18,15 +39,20 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "canvas": "^3.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "fake-indexeddb": "^6.0.0",
     "prisma": "^6.4.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22.12 <23"
   }
 }
