@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { cpSync } from "node:fs";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
@@ -44,6 +44,12 @@ try {
       assert.ok(css && (await get(css)).ok, "Missing stylesheet");
     }
     console.log("OK", path);
+  }
+  if (local && process.argv.includes("--browser")) {
+    execFileSync("playwright", ["test", "--project=chromium"], {
+      stdio: "inherit",
+      env: { ...process.env, ONEPER_STANDALONE_PORT: new URL(origin).port },
+    });
   }
 } finally {
   server?.kill();

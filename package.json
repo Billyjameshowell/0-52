@@ -11,7 +11,7 @@
     "dev:demo": "node scripts/dev.mjs demo",
     "dev:reset": "node scripts/dev.mjs reset",
     "doctor": "node scripts/doctor.mjs",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/check-bundle.mjs",
     "start": "next start",
     "lint": "eslint . --cache --cache-location .cache/eslint --max-warnings=0",
     "typecheck": "tsc --noEmit",
@@ -23,12 +23,13 @@
     "test:browsers": "playwright test",
     "smoke": "node scripts/smoke.mjs",
     "smoke:build": "node scripts/smoke.mjs --build",
-    "verify": "npm run check && npm run test:browsers && npm run build && npm run smoke:build",
+    "verify": "npm run check && npm run test:browsers && npm run build && npm run test:production && npm run smoke:container",
     "assets": "node scripts/assets/generate-favicon.mjs && node scripts/assets/generate-og.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "smoke:container": "sh scripts/container-smoke.sh",
-    "deploy": "flyctl deploy --remote-only && npm run smoke -- https://oneper.fly.dev"
+    "deploy": "flyctl deploy --remote-only && npm run smoke -- https://oneper.fly.dev",
+    "test:production": "node scripts/smoke.mjs --build --browser"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",

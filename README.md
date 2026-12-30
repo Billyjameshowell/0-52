@@ -46,7 +46,9 @@ In the sandbox, visit `/u/alice?fixture=normal`. Replace `normal` with `empty`, 
 | `npm run test:watch` | Rerun unit tests during edits |
 | `npm run test:e2e` | Run Chromium journeys against a dedicated server |
 | `npm run test:browsers` | Include WebKit and mobile Chromium |
-| `npm run verify` | Run all checks, build and smoke-test the standalone production server |
+| `npm run build` | Build with Webpack and scan production JavaScript for sandbox code |
+| `npm run test:production` | After building, test the standalone server over HTTP and exercise login, upload, replacement and reload in a fresh Chromium profile |
+| `npm run verify` | Run all checks including the production browser test and a container smoke test. Requires Docker. |
 
 Use `npm ci --prefix scripts/assets && npm run assets` only when regenerating icons and the social preview. See [AGENTS.md](AGENTS.md) for the test matrix.
 

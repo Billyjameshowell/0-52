@@ -14,14 +14,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [static, unit, build, browsers]
+        task: [static, unit, build, browsers, container]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - if: matrix.task == 'container'
+        run: npm run smoke:container
+      - if: matrix.task != 'container'
+        run: npm ci
       - if: matrix.task == 'static'
         run: npm run typecheck && npm run lint
       - if: matrix.task == 'unit'
@@ -33,13 +36,13 @@ jobs:
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts') }}
           restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - if: matrix.task == 'build'
-        run: npm run build && npm run smoke:build
+        run: npx playwright install --with-deps chromium && npm run build && npm run test:production
       - if: matrix.task == 'browsers'
         run: npx playwright install --with-deps chromium webkit && npm run test:browsers
-      - if: failure() && matrix.task == 'browsers'
+      - if: failure() && (matrix.task == 'browsers' || matrix.task == 'build')
         uses: actions/upload-artifact@v4
         with:
-          name: browser-failures
+          name: browser-failures-${{ matrix.task }}
           path: |
             test-results/
             playwright-report/

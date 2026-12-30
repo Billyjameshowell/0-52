@@ -1,16 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
 import { createHash } from "node:crypto";
 
-const port = Number(process.env.E2E_PORT || 9000 + createHash("sha256").update(process.cwd()).digest().readUInt16BE() % 5000);
+const production = Boolean(process.env.ONEPER_STANDALONE_PORT);
+const port = Number(process.env.ONEPER_STANDALONE_PORT || process.env.E2E_PORT || 9000 + createHash("sha256").update(process.cwd()).digest().readUInt16BE() % 5000);
 const baseURL = "http://127.0.0.1:" + port;
 
 export default defineConfig({
-  testDir: "./tests/e2e",
-  timeout: 180_000,
-  expect: { timeout: 30_000 },
-  workers: process.env.CI ? 2 : 1,
+  testDir: production ? "./tests/production" : "./tests/e2e",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
@@ -23,10 +24,10 @@ export default defineConfig({
     { name: "webkit", use: devices["Desktop Safari"] },
     { name: "mobile", use: devices["Pixel 7"] },
   ],
-  webServer: {
+  webServer: production ? undefined : {
     command: "node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port " + port,
     url: baseURL + "/u/alice",
-    timeout: 240_000,
+    timeout: 120_000,
     reuseExistingServer: process.env.E2E_REUSE === "1" && !process.env.CI,
     env: {
       ONEPER_E2E: "1",
