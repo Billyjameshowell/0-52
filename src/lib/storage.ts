@@ -12,7 +12,7 @@ export interface ObjectStorage {
 }
 
 // V1 NOTE:
-// For now we store images as data URLs in localStorage (dev UX).
+// For now we store images in the browser, in IndexedDB (dev UX).
 // Production plan is to use Tigris (S3-compatible) with either:
 // - direct server uploads via AWS SDK, OR
 // - presigned URLs for client-side upload.
