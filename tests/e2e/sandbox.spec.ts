@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./browser";
 
 test("reset and migration leave the ordinary library alone", async ({ page }) => {
   await page.goto("/u/alice");
@@ -42,4 +42,15 @@ test("changing the clock moves the profile into week 53 and back", async ({ page
   await page.getByRole("button", { name: "Use server time" }).click();
   await expect(page.locator("summary")).toContainText("2026-06-17");
   await expect(page.getByRole("list").getByRole("button", { name: "Upload week 25" })).toBeVisible();
+});
+
+test("social and broken fixtures reproduce a mixed feed and an import error", async ({ page }) => {
+  await page.goto("/feed?fixture=social");
+  await expect(page.getByRole("article")).toHaveCount(22);
+  for (const handle of ["alice", "bob", "carol"]) {
+    await expect(page.getByRole("link", { name: "@" + handle }).first()).toBeVisible();
+  }
+  await page.goto("/u/alice?fixture=broken");
+  await expect(page.getByText("3/52 filled")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Nothing was deleted" })).toBeVisible();
 });

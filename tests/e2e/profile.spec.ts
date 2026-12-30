@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./browser";
 import { choosePhoto, currentTile, expectPhoto, login, photoFile, seed, upload } from "./photos";
 
 test.beforeEach(async ({ page }) => {
@@ -84,7 +84,7 @@ test("past years show their own photos without editing controls", async ({ page 
   await seed(page, "history");
   const year = page.getByRole("combobox", { name: "Year" });
   const pastYears = (await year.locator("option").allTextContents()).filter((y) => y !== "2026");
-  expect(pastYears).toContain("2025");
+  expect(pastYears).toEqual(["2025", "2024"]);
   for (const value of pastYears) {
     await year.selectOption(value);
     await expect(page.getByText(`Viewing ${value}`)).toBeVisible();

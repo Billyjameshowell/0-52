@@ -24,7 +24,7 @@ export default defineConfig({
     { name: "mobile", use: devices["Pixel 7"] },
   ],
   webServer: {
-    command: "next dev --hostname 127.0.0.1 --port " + port,
+    command: "node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port " + port,
     url: baseURL + "/u/alice",
     timeout: 240_000,
     reuseExistingServer: process.env.E2E_REUSE === "1" && !process.env.CI,
