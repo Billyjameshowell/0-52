@@ -21,7 +21,7 @@ A minimalist photo journal app where you capture one moment each week. No likes,
 - **Framework:** Next.js 16 (App Router)
 - **Styling:** Tailwind CSS
 - **Hosting:** Fly.io
-- **Storage:** localStorage (dev) → Postgres + Tigris (planned)
+- **Storage:** IndexedDB in the browser (dev) → Postgres + Tigris (planned)
 - **Auth:** Dev-mode cookies → Resend magic links (planned)
 
 ## Development

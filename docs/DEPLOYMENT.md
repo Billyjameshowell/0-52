@@ -1,6 +1,6 @@
 # Oneper — Deployment notes (V1)
 
-This repo currently runs in **dev-local mode** for data (localStorage) and **dev auth** (cookie set by `DEV_LOGIN` or `/login`).
+This repo currently runs in **dev-local mode** for data (IndexedDB in the browser) and **dev auth** (cookie set by `DEV_LOGIN` or `/login`).
 
 ## Environment variables
 
