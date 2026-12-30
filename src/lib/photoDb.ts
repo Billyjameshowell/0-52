@@ -21,8 +21,8 @@ function decodePost(post: PostRecord): StoredPost {
 }
 
 // Where posts lived before IndexedDB: a JSON array with data URLs, in localStorage.
-export const LEGACY_KEY = SANDBOX ? "oneper_sandbox_posts_v2" : "oneper_posts_v2";
-export const LIBRARY_NAME = SANDBOX ? "oneper_sandbox" : "oneper";
+export const LEGACY_KEY = process.env.NODE_ENV === "development" && SANDBOX ? "oneper_sandbox_posts_v2" : "oneper_posts_v2";
+export const LIBRARY_NAME = process.env.NODE_ENV === "development" && SANDBOX ? "oneper_sandbox" : "oneper";
 
 let connection: Promise<IDBDatabase> | null = null;
 

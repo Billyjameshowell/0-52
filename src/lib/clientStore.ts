@@ -71,7 +71,7 @@ async function importLegacy() {
 }
 
 async function initialize() {
-  if (SANDBOX) {
+  if (process.env.NODE_ENV === "development" && SANDBOX) {
     const url = new URL(location.href);
     const fixture = url.searchParams.get("fixture");
     if (fixture) {
@@ -102,7 +102,7 @@ function start() {
   if (channel) return;
   channel = new BroadcastChannel(LIBRARY_NAME);
   channel.onmessage = async (event) => {
-    if (SANDBOX && event.data === "reset") {
+    if (process.env.NODE_ENV === "development" && SANDBOX && event.data === "reset") {
       for (const { url } of thumbs.values()) URL.revokeObjectURL(url);
       thumbs.clear();
       unstored = [];

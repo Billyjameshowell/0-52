@@ -6,7 +6,7 @@ export type SessionUser = {
   displayName: string;
 };
 
-const COOKIE_NAME = SANDBOX ? "oneper_sandbox_user" : "oneper_user";
+const COOKIE_NAME = process.env.NODE_ENV === "development" && SANDBOX ? "oneper_sandbox_user" : "oneper_user";
 
 export function normalizeHandle(input: string) {
   const raw = input.trim().replace(/^@/, "");

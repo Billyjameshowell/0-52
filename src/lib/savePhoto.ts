@@ -36,7 +36,7 @@ export async function savePhoto(input: {
       closed = !isOpen(slot);
       post.createdAt = existing?.createdAt ?? now;
       // updatedAt doubles as a revision for thumbnails and stale-tab checks.
-      if (SANDBOX && existing && existing.updatedAt >= now) {
+      if (process.env.NODE_ENV === "development" && SANDBOX && existing && existing.updatedAt >= now) {
         post.updatedAt = new Date(Date.parse(existing.updatedAt) + 1).toISOString();
       }
       return !closed && (!existing || existing.updatedAt === seen);

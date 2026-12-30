@@ -5,9 +5,10 @@ export type IsoWeek = { year: number; week: number };
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export const ANY_WEEK_MODE =
+export const ANY_WEEK_MODE = process.env.NODE_ENV !== "production" && (
   process.env.NEXT_PUBLIC_ANY_WEEK_PICK === "1" ||
-  process.env.NEXT_PUBLIC_ANY_WEEK_PICK === "true";
+  process.env.NEXT_PUBLIC_ANY_WEEK_PICK === "true"
+);
 
 const etFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",

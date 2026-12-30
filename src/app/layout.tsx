@@ -1,6 +1,5 @@
 import { SANDBOX } from "@/lib/clock";
 import { serverNow } from "@/lib/serverClock";
-import SandboxControls from "@/components/SandboxControls";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PostForm from "@/components/PostForm";
@@ -45,6 +44,9 @@ export const metadata: Metadata = {
 };
 
 async function TopNav() {
+  const SandboxControls = process.env.NODE_ENV === "development" && SANDBOX
+    ? (await import("@/components/SandboxControls")).default
+    : null;
   const now = await serverNow();
   const user = await getServerUser();
   const handle = user?.handle;
@@ -84,7 +86,7 @@ async function TopNav() {
           )}
         </div>
       </div>
-      {SANDBOX && <SandboxControls instant={now.toISOString()} />}
+      {SandboxControls && <SandboxControls instant={now.toISOString()} />}
     </header>
   );
 }
